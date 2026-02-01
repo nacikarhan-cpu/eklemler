@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eklemler Testi - Naci Karhan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f4f8;
+            color: #1a202c;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .option-btn {
+            transition: all 0.2s ease;
+            border: 2px solid #e2e8f0;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: #4299e1;
+            background-color: #ebf8ff;
+            transform: translateY(-2px);
+        }
+
+        .correct {
+            background-color: #48bb78 !important;
+            border-color: #2f855a !important;
+            color: white !important;
+        }
+
+        .wrong {
+            background-color: #f56565 !important;
+            border-color: #c53030 !important;
+            color: white !important;
+        }
+
+        .badge-pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 1.5rem;
+            text-align: center;
+            font-weight: 600;
+            color: #4a5568;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn-select {
+            transition: all 0.3s;
+        }
+        .btn-select:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="max-w-xl mx-auto w-full p-4 flex-grow flex flex-col justify-center">
+        <!-- Giriş Bölümü -->
+        <div id="intro-screen" class="glass-card p-8 text-center animate-fade-in">
+            <h1 class="text-3xl font-bold text-blue-600 mb-2">Eklemler Testi</h1>
+            <p class="text-gray-500 mb-6 italic text-sm">MEB 2024 Müfredatına Tam Uyumlu</p>
+            
+            <div class="bg-blue-50 p-5 rounded-2xl mb-8 text-left border border-blue-100">
+                <p class="flex justify-between border-b border-blue-100 pb-2 mb-2"><strong>Ders:</strong> <span>Biyoloji / Fen Bilimleri</span></p>
+                <p class="flex justify-between border-b border-blue-100 pb-2 mb-2"><strong>Konu:</strong> <span>Destek ve Hareket - Eklemler</span></p>
+                <p class="flex justify-between"><strong>Seviye:</strong> <span class="text-blue-700 font-bold">Lise</span></p>
+            </div>
+
+            <p class="text-gray-700 font-semibold mb-4 text-sm uppercase tracking-wider">Soru Sayısı Seçin</p>
+            <div class="grid grid-cols-3 gap-3 mb-4">
+                <button onclick="prepareQuiz(5)" class="btn-select bg-white border-2 border-blue-500 text-blue-600 font-bold py-3 rounded-xl hover:bg-blue-600 hover:text-white">5</button>
+                <button onclick="prepareQuiz(10)" class="btn-select bg-white border-2 border-blue-500 text-blue-600 font-bold py-3 rounded-xl hover:bg-blue-600 hover:text-white">10</button>
+                <button onclick="prepareQuiz(20)" class="btn-select bg-white border-2 border-blue-500 text-blue-600 font-bold py-3 rounded-xl hover:bg-blue-600 hover:text-white">20</button>
+            </div>
+            <p class="text-xs text-gray-400">Not: Sorular her defasında karıştırılarak sorulur.</p>
+        </div>
+
+        <!-- Soru Ekranı -->
+        <div id="quiz-screen" class="hidden glass-card p-6">
+            <div class="flex justify-between items-center mb-4">
+                <button onclick="quitQuiz()" class="text-xs font-bold text-gray-400 hover:text-red-500 flex items-center transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    Sınavı Bırak
+                </button>
+                <span class="text-red-500 font-mono font-bold text-lg" id="timer">00:00</span>
+            </div>
+
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-sm font-bold text-blue-600" id="question-counter">Soru: 1/--</span>
+            </div>
+            
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+
+            <h2 id="question-text" class="text-lg font-semibold mb-6 leading-tight">Soru metni yükleniyor...</h2>
+
+            <div id="options-container" class="space-y-3">
+                <!-- Seçenekler dinamik gelecek -->
+            </div>
+
+            <div id="feedback" class="mt-6 p-4 rounded-xl hidden">
+                <p id="feedback-text" class="font-bold mb-1"></p>
+                <p id="explanation-text" class="text-sm text-gray-700"></p>
+                <button id="next-btn" onclick="nextQuestion()" class="mt-4 w-full bg-blue-700 text-white font-bold py-3 rounded-xl hover:bg-blue-800 transition shadow-md">
+                    Sonraki Soru
+                </button>
+            </div>
+        </div>
+
+        <!-- Sonuç Ekranı -->
+        <div id="result-screen" class="hidden glass-card p-8 text-center animate-bounce-in">
+            <div id="badge-container" class="text-6xl mb-4 badge-pulse">🏆</div>
+            <h2 class="text-2xl font-bold mb-4">Sınav Tamamlandı!</h2>
+            
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-green-50 p-4 rounded-2xl border border-green-200 shadow-sm">
+                    <p class="text-green-800 text-xs font-bold uppercase">Doğru</p>
+                    <p id="res-correct" class="text-3xl font-black text-green-600">0</p>
+                </div>
+                <div class="bg-red-50 p-4 rounded-2xl border border-red-200 shadow-sm">
+                    <p class="text-red-800 text-xs font-bold uppercase">Yanlış</p>
+                    <p id="res-wrong" class="text-3xl font-black text-red-600">0</p>
+                </div>
+                <div class="bg-blue-50 p-4 rounded-2xl border border-blue-200 col-span-2 shadow-sm">
+                    <p class="text-blue-800 text-xs font-bold uppercase">Başarı Yüzdesi</p>
+                    <p id="res-percent" class="text-3xl font-black text-blue-600">%0</p>
+                </div>
+            </div>
+
+            <p id="social-message" class="text-gray-500 mb-6 text-sm">Başarı rozetini paylaşmayı unutma! #NaciKarhan</p>
+
+            <button onclick="location.reload()" class="w-full bg-blue-600 text-white font-bold py-4 rounded-xl hover:bg-blue-700 transition shadow-lg">
+                YENİDEN BAŞLA
+            </button>
+        </div>
+    </div>
+
+    <footer>
+        Tasarım: Naci Karhan
+    </footer>
+
+    <script>
+        const allQuestions = [
+            {
+                q: "Aşağıdaki eklem çeşitlerinden hangisinde eklem sıvısı (sinoviyal sıvı) bulunur?",
+                options: ["Oynamaz eklem", "Yarı oynar eklem", "Oynar eklem", "Sütur eklemler", "Fibroz eklemler"],
+                correct: 2,
+                explanation: "Eklem sıvısı (sinoviyal sıvı) sadece hareket yeteneği fazla olan oynar eklemlerde bulunur."
+            },
+            {
+                q: "Kafatası kemikleri arasında görülen eklem tipi hangisidir?",
+                options: ["Oynar eklem", "Yarı oynar eklem", "Oynamaz eklem", "Sinoviyal eklem", "Sırt eklemi"],
+                correct: 2,
+                explanation: "Kafatası kemikleri birbirine dişli yapılarla (sütur) sıkıca bağlıdır ve hareket etmezler."
+            },
+            {
+                q: "İki kemiği birbirine bağlayan sağlam bağ doku liflerine ne ad verilir?",
+                options: ["Tendon", "Ligament", "Miyofibril", "Kıkırdak", "Periost"],
+                correct: 1,
+                explanation: "Kemikleri kemiklere bağlayan yapılara ligament; kasları kemiklere bağlayanlara tendon denir."
+            },
+            {
+                q: "Omurlar arasındaki eklemler hangi gruba girer?",
+                options: ["Oynamaz eklem", "Oynar eklem", "Yarı oynar eklem", "Top soket eklem", "Menteşe eklem"],
+                correct: 2,
+                explanation: "Omurlar arasında kıkırdak diskler bulunur ve bu eklemler kısıtlı hareket kabiliyetine sahip yarı oynar eklemlerdir."
+            },
+            {
+                q: "Oynar eklemlerde kemiklerin aşınmasını önleyen yapı aşağıdakilerden hangisidir?",
+                options: ["Eklem kıkırdağı", "Periost", "Sarı ilik", "Sıkı kemik", "Epifiz plağı"],
+                correct: 0,
+                explanation: "Eklem yüzeylerindeki eklem kıkırdağı (hialin kıkırdak), sürtünmeyi ve aşınmayı azaltır."
+            },
+            {
+                q: "Diz ekleminde bulunan ve ekleme dayanıklılık katan 'yarım ay' şeklindeki kıkırdak yapılara ne denir?",
+                options: ["Tendon", "Periost", "Menisküs", "Ligament", "Eklem kapsülü"],
+                correct: 2,
+                explanation: "Diz eklemine özgü olan ve şok emici görevi gören yapılara menisküs adı verilir."
+            },
+            {
+                q: "Aşağıdakilerden hangisi oynar eklemlere örnek gösterilemez?",
+                options: ["Omuz eklemi", "Diz eklemi", "Dirsek eklemi", "Kalça eklemi", "Kuyruk sokumu eklemi"],
+                correct: 4,
+                explanation: "Kuyruk sokumundaki kemikler birbirine kaynaşmış durumdadır ve oynamaz/yarı oynar niteliktedir."
+            },
+            {
+                q: "Eklem kapsülü hangi eklem çeşidinin karakteristik özelliğidir?",
+                options: ["Oynamaz", "Yarı oynar", "Oynar", "Kıkırdaklı", "Sütur"],
+                correct: 2,
+                explanation: "Eklem kapsülü ve içinde bulunan sinoviyal zar sadece oynar eklemlerde bulunur."
+            },
+            {
+                q: "Boyun omurları arasındaki eklemler için hangisi doğrudur?",
+                options: ["Hiç hareket etmezler", "Çok geniş hareketlidir", "Kısıtlı hareketlidir", "Sinoviyal sıvı içerir", "Ligament içermez"],
+                correct: 2,
+                explanation: "Boyun omurları yarı oynar eklemlerdir, dolayısıyla kısıtlı bir hareket yetenekleri vardır."
+            },
+            {
+                q: "Aşağıdakilerden hangisi eklemlerin sağlığını korumak için yapılması gerekenlerden değildir?",
+                options: ["Düzenli egzersiz", "Aşırı kilo alımı", "Kalsiyum tüketimi", "Doğru duruş alışkanlığı", "D vitamini alımı"],
+                correct: 1,
+                explanation: "Aşırı kilo eklemlere binen yükü artırarak eklem yapılarını bozar ve sağlığı olumsuz etkiler."
+            },
+            {
+                q: "Eklem boşluğunu çevreleyen ve eklem sıvısını salgılayan yapı nedir?",
+                options: ["Periost", "Sarı kemik iliği", "Sinoviyal zar", "Endost", "Kıkırdak doku"],
+                correct: 2,
+                explanation: "Oynar eklemlerde kapsülün içini döşeyen sinoviyal zar, sinoviyal sıvıyı üretir."
+            },
+            {
+                q: "Uyluk kemiği ile kaval kemiği arasındaki eklem hangi tiptir?",
+                options: ["Oynar eklem", "Oynamaz eklem", "Yarı oynar eklem", "Düz eklem", "Kayar eklem"],
+                correct: 0,
+                explanation: "Diz bölgesindeki bu eklem, vücudun en büyük oynar eklemidir."
+            },
+            {
+                q: "Yaşlandıkça eklem sıvısının azalması ve kıkırdağın aşınması ile oluşan duruma ne denir?",
+                options: ["Skolyoz", "Kireçlenme (Artrit)", "Raşitizm", "Osteoporoz", "Kamburluk"],
+                correct: 1,
+                explanation: "Eklem yapılarının bozulması ve kıkırdak kaybı genel olarak kireçlenme veya artrit olarak adlandırılır."
+            },
+            {
+                q: "Kaburgaların göğüs kemiğine bağlandığı eklemler hangi gruptadır?",
+                options: ["Oynamaz", "Yarı oynar", "Oynar", "Sinoviyal", "Tam oynar"],
+                correct: 1,
+                explanation: "Solunum sırasında esneme payı bırakan bu eklemler yarı oynar eklemlerdir."
+            },
+            {
+                q: "Hangi yapı sadece oynar eklemlerde bulunur?",
+                options: ["Kemik", "Hialin kıkırdak", "Ligament", "Sinoviyal sıvı", "Kollajen lif"],
+                correct: 3,
+                explanation: "Sinoviyal sıvı, eklem kapsülü ile birlikte sadece oynar eklemlere özgüdür."
+            },
+            {
+                q: "Eklem kıkırdağının yapısında bulunan temel kıkırdak tipi hangisidir?",
+                options: ["Elastik kıkırdak", "Fibröz kıkırdak", "Hialin kıkırdak", "Sarı kıkırdak", "Sert kıkırdak"],
+                correct: 2,
+                explanation: "Kemik uçlarındaki eklem kıkırdağı hialin kıkırdak yapısındadır."
+            },
+            {
+                q: "Alt çene kemiği ile şakak kemiği arasındaki eklem nasıldır?",
+                options: ["Oynamaz", "Yarı oynar", "Oynar", "Sütur", "Sabit"],
+                correct: 2,
+                explanation: "Alt çene kemiği, kafatasında oynar eklem yapan tek kemiktir."
+            },
+            {
+                q: "Kemik gelişiminde epifiz plağının kapanması neye yol açar?",
+                options: ["Kemik kalınlaşmasına", "Boyca uzamanın durmasına", "Eklem oluşumuna", "Kan üretiminin artmasına", "Sarı ilik oluşumuna"],
+                correct: 1,
+                explanation: "Epifiz plağı hialin kıkırdaktan oluşur ve kemiğin boyca uzamasını sağlar, kemikleştiğinde uzama durur."
+            },
+            {
+                q: "Aşağıdaki bölgelerden hangisinde oynamaz eklem bulunur?",
+                options: ["Bilek", "Dirsek", "Alt çene", "Kafatası", "Kalça"],
+                correct: 3,
+                explanation: "Kafatası (yüz kemikleri dahil, alt çene hariç) oynamaz eklemlerden oluşur."
+            },
+            {
+                q: "İnsan vücudundaki en hareketli eklem tipi hangisidir?",
+                options: ["Menteşe tipi", "Kayar tip", "Top ve soket tipi", "Eyer tipi", "Döner tip"],
+                correct: 2,
+                explanation: "Omuz ve kalça eklemlerinde bulunan top ve soket tipi eklemler en geniş hareket alanına sahiptir."
+            },
+            {
+                q: "Sırt omurları arasındaki eklemlerde ne tür bir yapı bulunur?",
+                options: ["Sıvı dolu boşluk", "Kıkırdak diskler", "Hava kesesi", "Kemik köprüleri", "Sadece tendonlar"],
+                correct: 1,
+                explanation: "Yarı oynar omur eklemlerinde esnekliği sağlayan lifli kıkırdak diskler bulunur."
+            },
+            {
+                q: "Hangisi eklem sıvısının görevlerinden biri değildir?",
+                options: ["Sürtünmeyi azaltmak", "Kıkırdağı beslemek", "Kemiği korumak", "Isı üretmek", "Hareketi kolaylaştırmak"],
+                correct: 3,
+                explanation: "Eklem sıvısı hareketi kolaylaştırır ve besleme yapar, ancak temel görevi ısı üretmek değildir."
+            },
+            {
+                q: "Aşağıdakilerden hangisi destek ve hareket sisteminin sağlığı için önerilen minerallerdendir?",
+                options: ["İyot", "Kalsiyum", "Flor", "Sodyum", "Kükürt"],
+                correct: 1,
+                explanation: "Kalsiyum ve fosfor kemik ve eklem sağlığı için en kritik minerallerdir."
+            },
+            {
+                q: "Hangi yapı kemik dokunun dış kısmını örter ve onarımı sağlar?",
+                options: ["Epifiz", "Osteon", "Periost", "Lâkün", "Havers kanalı"],
+                correct: 2,
+                explanation: "Periost (kemik zarı) kemiği korur, enine büyümesini sağlar ve onarımda görev alır."
+            },
+            {
+                q: "Eklemlerin birbirine bağlandığı bölgede meydana gelen zorlanma ve bağ kopmalarına ne denir?",
+                options: ["Çıkık", "Kırık", "Burkulma", "Fıtık", "Menisküs yırtığı"],
+                correct: 2,
+                explanation: "Eklem bağlarının (ligamentlerin) gerilmesi veya kısmen yırtılmasına burkulma denir."
+            }
+        ];
+
+        let quizQuestions = [];
+        let currentQuestion = 0;
+        let score = 0;
+        let wrong = 0;
+        let timerSeconds = 0;
+        let timerInterval;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function prepareQuiz(count) {
+            // Soruları karıştır ve seçilen sayı kadar al
+            const shuffled = shuffleArray([...allQuestions]);
+            quizQuestions = shuffled.slice(0, count);
+            
+            startQuiz();
+        }
+
+        function startQuiz() {
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            
+            currentQuestion = 0;
+            score = 0;
+            wrong = 0;
+            timerSeconds = 0;
+            
+            showQuestion();
+            startTimer();
+        }
+
+        function quitQuiz() {
+            if(confirm("Sınavı yarıda bırakıp ana ekrana dönmek istediğine emin misin?")) {
+                clearInterval(timerInterval);
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('intro-screen').classList.remove('hidden');
+            }
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+                const secs = String(timerSeconds % 60).padStart(2, '0');
+                document.getElementById('timer').innerText = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function showQuestion() {
+            const q = quizQuestions[currentQuestion];
+            document.getElementById('question-counter').innerText = `Soru: ${currentQuestion + 1}/${quizQuestions.length}`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestion) / quizQuestions.length) * 100}%`;
+            document.getElementById('question-text').innerText = q.q;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const letter = String.fromCharCode(65 + index); // A, B, C, D, E
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full text-left p-4 rounded-2xl flex items-center bg-white shadow-sm font-medium';
+                btn.innerHTML = `<span class="bg-blue-50 text-blue-700 font-bold w-10 h-10 rounded-full flex items-center justify-center mr-4 border border-blue-100">${letter}</span> <span>${opt}</span>`;
+                btn.onclick = () => checkAnswer(index, btn);
+                container.appendChild(btn);
+            });
+
+            document.getElementById('feedback').classList.add('hidden');
+        }
+
+        function checkAnswer(selectedIndex, btn) {
+            const q = quizQuestions[currentQuestion];
+            const buttons = document.querySelectorAll('.option-btn');
+            
+            // Seçim sonrası tüm butonları devre dışı bırak
+            buttons.forEach(b => {
+                b.disabled = true;
+                b.classList.add('opacity-80');
+            });
+
+            if (selectedIndex === q.correct) {
+                score++;
+                btn.classList.add('correct');
+                btn.classList.remove('opacity-80');
+                showFeedback(true);
+            } else {
+                wrong++;
+                btn.classList.add('wrong');
+                btn.classList.remove('opacity-80');
+                buttons[q.correct].classList.add('correct'); // Doğruyu göster
+                buttons[q.correct].classList.remove('opacity-80');
+                showFeedback(false);
+            }
+        }
+
+        function showFeedback(isCorrect) {
+            const fb = document.getElementById('feedback');
+            const fbText = document.getElementById('feedback-text');
+            const expText = document.getElementById('explanation-text');
+            
+            fb.classList.remove('hidden');
+            if (isCorrect) {
+                fb.className = "mt-6 p-5 rounded-2xl bg-green-50 border border-green-200 shadow-sm animate-pulse-once";
+                fbText.innerText = "🔔 TEBRİKLER! (Doğru Cevap Sesi)";
+                fbText.className = "font-bold text-green-700 text-lg mb-1";
+                expText.innerText = "Mükemmel! Bir sonraki soruya hazırsın.";
+            } else {
+                fb.className = "mt-6 p-5 rounded-2xl bg-red-50 border border-red-200 shadow-sm";
+                fbText.innerText = "❌ DİKKAT! (Yanlış Cevap Sesi)";
+                fbText.className = "font-bold text-red-700 text-lg mb-1";
+                expText.innerText = `Önemli Bilgi: ${quizQuestions[currentQuestion].explanation}`;
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < quizQuestions.length) {
+                showQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            clearInterval(timerInterval);
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            document.getElementById('res-correct').innerText = score;
+            document.getElementById('res-wrong').innerText = wrong;
+            const percent = Math.round((score / quizQuestions.length) * 100);
+            document.getElementById('res-percent').innerText = `%${percent}`;
+
+            const badge = document.getElementById('badge-container');
+            if (percent >= 90) badge.innerText = "💎 ELMAS ROZET";
+            else if (percent >= 75) badge.innerText = "🥇 ALTIN ROZET";
+            else if (percent >= 50) badge.innerText = "🥈 GÜMÜŞ ROZET";
+            else badge.innerText = "💪 AZİM ROZETİ";
+        }
+    </script>
+</body>
+</html>
